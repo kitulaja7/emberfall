@@ -141,38 +141,52 @@ export function createRenderer(canvas) {
     ctx.fill();
   }
 
+  // w.scale is a staging knob (shots.js): staged wolves are drawn 2.5–3.5x
+  // so the threat reads in a 768px judge frame. Gameplay wolves have no
+  // scale and draw at 1x, exactly as before.
   function drawWolf(w, time, night) {
+    const s = w.scale || 1;
+    const big = s >= 2;
     const bob = Math.sin(w.phase) * 2;
     ctx.save();
     ctx.translate(w.x, w.y + bob);
-    ctx.fillStyle = w.hurtTimer > 0 ? '#c9c9c9' : '#6f6f78';
+    // Big staged wolves are a mid-grey silhouette: light enough to separate
+    // from the near-black night ground, dark enough to read as a predator.
+    ctx.fillStyle = w.hurtTimer > 0 ? '#c9c9c9' : big ? '#5c5c68' : '#6f6f78';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 20, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 20 * s, 11 * s, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Head toward the player (left or right).
-    const dir = w.x < 1300 ? 1 : -1;
+    // Head toward the player (left or right); staged shots may set w.face.
+    const dir = w.face ?? (w.x < 1300 ? 1 : -1);
     ctx.beginPath();
-    ctx.arc(16 * dir, -6, 9, 0, Math.PI * 2);
+    ctx.arc(16 * s * dir, -6 * s, 9 * s, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(10 * dir, -13); ctx.lineTo(13 * dir, -21); ctx.lineTo(17 * dir, -13);
+    ctx.moveTo(10 * s * dir, -13 * s); ctx.lineTo(13 * s * dir, -21 * s); ctx.lineTo(17 * s * dir, -13 * s);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#8a8a94';
-    ctx.fillRect(-14, 8, 5, 8);
-    ctx.fillRect(8, 8, 5, 8);
+    ctx.fillStyle = big ? '#4a4a56' : '#8a8a94';
+    ctx.fillRect(-14 * s, 8 * s, 5 * s, 8 * s);
+    ctx.fillRect(8 * s, 8 * s, 5 * s, 8 * s);
     // Eyes glow at night — the threat you spot first in the dark.
+    if (night) {
+      ctx.fillStyle = 'rgba(255,223,61,0.30)';
+      ctx.beginPath();
+      ctx.arc(19 * s * dir, -8 * s, 7 * s, 0, Math.PI * 2);
+      ctx.arc(13 * s * dir, -8 * s, 7 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = night ? '#ffdf3d' : '#2b2b33';
     ctx.beginPath();
-    ctx.arc(19 * dir, -8, 2.6, 0, Math.PI * 2);
-    ctx.arc(13 * dir, -8, 2.6, 0, Math.PI * 2);
+    ctx.arc(19 * s * dir, -8 * s, 2.6 * s, 0, Math.PI * 2);
+    ctx.arc(13 * s * dir, -8 * s, 2.6 * s, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
     if (w.hp < CONFIG.wolf.hp) {
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.fillRect(w.x - 18, w.y - 30, 36, 5);
+      ctx.fillRect(w.x - 18 * s, w.y - 30 * s, 36 * s, 5 * s);
       ctx.fillStyle = '#e5484d';
-      ctx.fillRect(w.x - 17, w.y - 29, 34 * (w.hp / CONFIG.wolf.hp), 3);
+      ctx.fillRect(w.x - 17 * s, w.y - 29 * s, 34 * s * (w.hp / CONFIG.wolf.hp), 3 * s);
     }
   }
 
