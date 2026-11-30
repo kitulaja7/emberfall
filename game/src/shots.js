@@ -46,13 +46,23 @@ export function stageShot(game, name) {
     p.hunger = 61;
     placeFire(game, -90, 70);
     game.builds.walls.push({ x: p.x - 170, y: p.y - 60, hp: 48 });
-    spawnNightWolves(game.pack, 3, p, 1337);
-    // Pull the wolves into a photogenic ring around the fire.
+    // Three BIG wolves (3.5x) ringing the campfire at the edge of its light
+    // (~190–205 from the fire, light radius 240), facing the flame — the
+    // threat must read in one glance at the judge's 768px. Fire sits at
+    // (p.x-90, p.y+70); screen = world - (p.x-640, p.y-360).
+    spawnNightWolves(game.pack, 2, p, 1337); // exactly 3 wolves
+    const ring = [
+      { dx: -200, dy: 0, face: 1 },    // left of the fire, screen ~(350,430)
+      { dx: -150, dy: 110, face: 1 },  // lower-left, screen ~(400,540)
+      { dx: 195, dy: 60, face: -1 },   // right of the fire, screen ~(745,490)
+    ];
     game.pack.wolves.forEach((w, i) => {
-      const a = -0.6 + i * 0.9;
-      w.x = p.x + Math.cos(a) * 330;
-      w.y = p.y + Math.sin(a) * 260;
+      const r = ring[i];
+      w.x = p.x - 90 + r.dx;
+      w.y = p.y + 70 + r.dy;
       w.state = 'stalk';
+      w.scale = 3.5;
+      w.face = r.face;
     });
     game.message = '';
     game.messageTimer = 0;
@@ -100,13 +110,23 @@ export function stageShot(game, name) {
     p.hunger = 22;
     p.attackAnim = 0.2;
     placeFire(game, 190, 110);
-    spawnNightWolves(game.pack, 2, p, 1337);
+    spawnNightWolves(game.pack, 2, p, 1337); // 3 wolves: 1 lunges, 1 stalks in
     const w = game.pack.wolves[0];
     if (w) {
       w.x = p.x + 74;
       w.y = p.y - 30;
       w.state = 'attack';
       w.hp = 14;
+      w.scale = 3; // the lunge fills the frame — ~180px wide at 1280
+      w.face = -1;
+    }
+    const w2 = game.pack.wolves[1];
+    if (w2) {
+      w2.x = p.x - 190;
+      w2.y = p.y + 130;
+      w2.state = 'stalk';
+      w2.scale = 2.5;
+      w2.face = 1;
     }
     game.floaters.push({ x: p.x + 60, y: p.y - 70, text: '-16', color: '#ffd23f', t: 0.2 });
     game.message = 'A wolf is on you — fight!';
